@@ -94,4 +94,4 @@ src/
 
 - 管线设计、设计规范与 `photo.html` 来自 **[Return7-T/wechat-hongbao](https://github.com/Return7-T/wechat-hongbao)**（MIT）。
 - 依赖：`fflate`（MIT）、`qrcode-generator`（MIT）。
-- 本项目代码以 MIT 许可发布，见 [LICENSE](LICENSE)。
+- 本项目代码以 MIT 许可发布，见 [LICENSE](LICENSE)；上游与第三方库署名见 [NOTICE.md](NOTICE.md)。

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>异形红包工坊 · 透明母图一键成红包</title>
+<meta name="description" content="上传透明底 PNG，浏览器本机生成微信异形红包封面图、封面挂件、气泡挂件并打包。不上传服务器。">
+<meta name="theme-color" content="#f9f5ec">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+{{css}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>异形红包工坊</h1>
+      <p>透明底 PNG → 微信异形红包三件套。图片只在本机浏览器处理，不上传服务器。</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button id="tabObject" role="tab" aria-selected="true">物件母图</button>
+      <button id="tabPhoto" role="tab" aria-selected="false">照片套框</button>
+    </nav>
+  </header>
+
+  <main id="viewObject">
+    <section class="col">
+      <div class="card">
+        <h2><b>1</b>上传透明母图</h2>
+        <input hidden type="file" id="file" accept="image/png,image/webp,image/jpeg">
+        <button class="drop" id="drop">
+          <img id="thumb" alt="" hidden>
+          <span><strong id="dropTitle">选择或拖入图片</strong><small>也可以直接粘贴 · 必须是透明底 PNG</small></span>
+        </button>
+        <div class="row end">
+          <button class="ghost" id="sample">载入示例</button>
+          <button class="ghost" id="clear">清空</button>
+        </div>
+        <div id="detect" class="chips" hidden></div>
+        <p id="detectErr" class="err" hidden></p>
+      </div>
+
+      <div class="card">
+        <h2><b>2</b>版式</h2>
+        <div class="field">
+          <label>适配方式</label>
+          <div class="seg" id="modeSeg">
+            <button data-mode="fit" aria-pressed="true">等比适配</button>
+            <button data-mode="fill" aria-pressed="false">填满画框</button>
+          </div>
+          <small id="modeHint"></small>
+        </div>
+        <div class="field" id="bandField" hidden>
+          <div class="row">
+            <label>主体分段</label>
+            <button class="ghost" id="bandAuto">自动估算</button>
+          </div>
+          <div class="ctl"><span>起点</span><input type="range" id="bandLo" min="5" max="90" step="1"><output id="bandLoOut"></output></div>
+          <div class="ctl"><span>终点</span><input type="range" id="bandHi" min="10" max="95" step="1"><output id="bandHiOut"></output></div>
+          <div class="ctl"><span>中心</span><input type="range" id="bandC" min="20" max="80" step="0.5"><output id="bandCOut"></output></div>
+          <small id="bandNote"></small>
+        </div>
+        <details class="adv">
+          <summary>高级：定位框与底色</summary>
+          <div class="grid4">
+            <label>左<input type="number" id="boxL" min="0" max="1052" step="1"></label>
+            <label>上<input type="number" id="boxT" min="0" max="1745" step="1"></label>
+            <label>宽<input type="number" id="boxW" min="1" max="1053" step="1"></label>
+            <label>高<input type="number" id="boxH" min="1" max="1746" step="1"></label>
+          </div>
+          <div class="field">
+            <label>底色（填补透明空隙）</label>
+            <div class="row" style="margin-top:8px">
+              <input type="color" id="matte">
+              <code id="matteHex"></code>
+              <button class="ghost" id="matteAuto">取边缘色</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2><b>3</b>细节</h2>
+        <div class="ctl"><span>文字衬底</span><input type="range" id="shade" min="0" max="0.75" step="0.01"><output id="shadeOut"></output></div>
+        <small>给昵称和祝福语垫一层柔和暗部，主图偏亮时用。</small>
+        <label class="check"><input type="checkbox" id="waistOn">腰封过渡（只有纯红底才开）</label>
+        <div class="ctl" id="waistField" hidden><span>起始行</span><input type="range" id="waist" min="1040" max="1300" step="1"><output id="waistOut"></output></div>
+        <label class="check"><input type="checkbox" id="bubbleOn" checked>生成气泡挂件</label>
+        <div class="ctl" id="bubbleField"><span>聊天取景</span><input type="range" id="bubbleY" min="0" max="100" step="1"><output id="bubbleYOut"></output></div>
+        <label class="check"><input type="checkbox" id="bgOn">图片是纯色底，先抠掉背景</label>
+        <div class="ctl" id="bgField" hidden><span>容差</span><input type="range" id="bgTol" min="1" max="60" step="1"><output id="bgTolOut"></output></div>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="card">
+        <h2><b>4</b>预览</h2>
+        <div class="toggles">
+          <label><input type="checkbox" id="tLong">长提示</label>
+          <label><input type="checkbox" id="tClean">隐藏界面</label>
+          <label><input type="checkbox" id="tOff">隐藏挂件</label>
+        </div>
+        <div id="stageEmpty" class="empty">上传透明母图后，这里显示拆红包和聊天气泡两种预览。</div>
+        <div id="stageWrap" hidden>
+          <div class="stage">
+            <div>
+              <div class="rp" id="rp">
+                <div class="pocket"><canvas class="picture" id="cvCover" width="957" height="1278"></canvas></div>
+                <canvas class="addon" id="cvPendant" width="1053" height="1746"></canvas>
+                <div class="sender sys"><i>福</i>小满的红包</div>
+                <div class="wishes sys">恭喜发财，大吉大利</div>
+                <div class="coin sys">开</div>
+                <div class="expired sys">该红包已超过24小时。如已领取，可在红包记录中查看</div>
+                <div class="taken sys">查看领取详情 〉</div>
+              </div>
+              <h3>拆红包</h3>
+            </div>
+            <div>
+              <div class="chat" id="chat">
+                <div class="msg"><canvas class="strip" id="cvStrip" width="720" height="264"></canvas></div>
+                <canvas class="extra" id="cvBubble" width="480" height="384"></canvas>
+                <div class="ct sys">新年快乐</div>
+                <div class="cx sys"></div>
+                <div class="foot sys"><span>微信红包</span><span>小满</span></div>
+              </div>
+              <h3>聊天气泡</h3>
+            </div>
+          </div>
+          <p class="note">按 2026-11-30 模板模拟，文字和「开」只用于试装。真实遮挡以微信手机预览为准。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><b>5</b>校验与导出</h2>
+        <ul id="report"></ul>
+        <div class="row">
+          <button class="primary" id="export">导出 ZIP</button>
+          <button class="ghost" id="share" hidden>系统分享</button>
+        </div>
+        <p id="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="viewPhoto" hidden>
+    <iframe id="photoFrame" title="照片套框工坊" loading="lazy"></iframe>
+  </div>
+
+  <footer>
+    <div id="qrBox" hidden>
+      <div id="qr"></div>
+      <div>
+        <strong>手机扫码打开</strong>
+        <small>同一个链接，电脑和手机都能用。</small>
+        <div id="qrLink"></div>
+      </div>
+    </div>
+    <p>版式与校验规则移植自 <span>Return7-T/wechat-hongbao</span>（MIT），坐标取自 2026-11-30 官方模板。导出文件请在微信红包封面开放平台自行上传，本工具不代为提审。</p>
+  </footer>
+</div>
+
+<div class="bar">
+  <small id="barNote">本机处理，不上传</small>
+  <button class="primary" id="exportBar">导出 ZIP</button>
+</div>
+
+<script>
+{{lib}}
+</script>
+<script>
+{{qr}}
+</script>
+<script>
+{{js}}
+</script>
+</body>
+</html>
